@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC 2027 — Кино под куранты</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<main>
+ <header>
+  <div class="gold">✦　 NYC 2027　 ✦</div>
+  <h1>Кино под куранты</h1>
+  <div id="clock"></div>
+  <p>До <span id="year"></span> года по местному времени</p>
+  <time id="local"></time>
+ </header>
+ <section><h2>Выберите сцены</h2><button id="help">Как это работает?</button></section>
+ <div id="bar">
+  <label>Видео на экране <select id="count" aria-label="Количество видео"></select></label>
+  <button id="demo">Репетиция</button><button id="plan">Запланировать к полуночи</button>
+ </div>
+ <div id="grid"></div>
+</main>
+<dialog id="info">
+ <form method="dialog"><button aria-label="Закрыть">×</button></form>
+ <h2>Кино в полночь</h2>
+ <p>Для общего показа отметьте нужные сцены или выберите количество. Нажмите «Запланировать к полуночи». Оставьте экран показа открытым. У каждого видео своё время старта. При позднем запуске показ начнётся с нужного места.</p>
+ <p>Звук включён у первой выбранной сцены. Кнопки под видео переключают звук независимо. Репетиция общего показа имитирует полночь через восемь секунд.</p>
+ <p>1. Откройте карточку и нажмите «Репетиция». За три секунды до запуска появится отсчёт. Вы увидите по пять секунд до и после выбранной отметки. Для просмотра всего выбранного отрывка нажмите «Смотреть фрагмент».</p>
+ <p>2. Поставьте видео на паузу в нужном месте и нажмите «Отметить кадр». Время из подборки приблизительное. Для своего файла отметка обязательна.</p>
+ <p>3. Задайте время до и после полуночи. Кнопки с минутами задают общую длину, а ползунки позволяют менять обе части отдельно. Приложение запоминает выбор для каждого видео.</p>
+ <p>4. Нажмите «К полуночи» и оставьте окно открытым, а устройство включённым. Видео начнётся автоматически.</p>
+ <p>Проверьте системные часы и громкость. Оставьте вкладку на экране. Задержка телевизионной трансляции или Bluetooth может отличаться от времени компьютера.</p>
+</dialog>
+<dialog id="scene">
+ <form method="dialog"><button aria-label="Закрыть">×</button></form>
+ <h2 id="name"></h2>
+ <div id="screen"></div>
+ <p id="status" role="status"></p>
+ <fieldset id="length" disabled>
+  <legend>Длительность показа</legend>
+  <div id="presets"><button data-sec="15">15 с</button><button data-sec="60">1 мин</button><button data-sec="300">5 мин</button><button data-sec="600">10 мин</button><button data-sec="0">Целиком</button></div>
+  <label>До полуночи <input type="range" id="pre" min="0" step="any"><input type="number" aria-label="Секунд до полуночи" id="preNum" min="0" step="0.01"> с</label>
+  <label>После <input type="range" id="post" min="0" step="any"><input type="number" aria-label="Секунд после полуночи" id="postNum" min="0" step="0.01"> с</label>
+  <output id="summary"></output>
+  <button id="preview">▶ Смотреть фрагмент</button>
+ </fieldset>
+ <div class="actions"><button id="minus">−50 мс</button><button id="plus">+50 мс</button><button id="trial">Репетиция</button></div>
+ <div class="actions">
+  <button id="mark">Отметить кадр</button>
+  <button id="arm">К полуночи</button>
+ </div>
+ <section><button id="choose">Выбрать длинное видео с устройства</button><input type="file" accept="video/*" hidden><button id="restore">Сбросить</button></section>
+</dialog>
+<dialog id="wall">
+ <div id="top"><div><strong id="headline"></strong><small id="wallTime"></small></div>
+ <button id="expand">На весь экран</button><button id="leave">Закрыть</button></div>
+ <div id="tiles"></div>
+ <small id="notice"></small>
+</dialog>
+<script src="app.js"></script>
+<script src="wall.js"></script>
+</body>
+</html>

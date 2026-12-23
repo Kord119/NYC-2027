@@ -1,0 +1,16 @@
+/clips/
+/covers/
+/work/
+/Kino-2027/
+*.zip
+*.exe
+*.jpg
+*.mp4
+*.avi
+*.part
+*.url
+*.wav
+*.mp3
+*.bundle
+*.patch
+*.log
