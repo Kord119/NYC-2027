@@ -16,11 +16,44 @@ const picks=Array.from(document.querySelectorAll('.card'),(card,i)=>{
  }
  return pick
 })
+const memes=new Set(['leo','swamp','helm','fry','wolf','snow','winter','pooh','ogre','penguins','pilot','moon','flight','cold','aziz','emu'])
+const fresh=new Set(['flight','cold','aziz','emu','win'])
+const foreignRU=new Set(['pilot','ogre','penguins','ice','scooby','moon',...fresh])
+const greetings=new Set(['rain','venkman','frost','lights','journey','night','summer','tale','win'])
+const filters=[
+ ['Все',()=>true],
+ ['Новинки',id=>fresh.has(id)],
+ ['Зарубежные на русском',id=>foreignRU.has(id)],
+ ['Мемы',id=>memes.has(id)],
+ ['Поздравления и подарки',id=>greetings.has(id)],
+ ['Семья и друзья',id=>id==='ice'||id==='scooby']
+]
+let active=0
+const buttons=filters.map(([title,matches],i)=>{
+ const button=document.createElement('button')
+ button.textContent=title+' · '+scenes.filter(scene=>matches(scene[3])).length
+ button.onclick=()=>{active=i;renderSelection()}
+ $('#filters').append(button)
+ return button
+})
+const groupPick=document.createElement('button')
+groupPick.textContent='Выбрать только эти сцены'
+groupPick.onclick=()=>{
+ selected=visibleIndices()
+ renderSelection()
+}
+$('#filters').append(groupPick)
+function visibleIndices(){
+ return Array.from(scenes.keys()).filter(i=>filters[active][1](scenes[i][3]))
+}
 function renderSelection(){
+ groupPick.hidden=active===0
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===active))
  count.value=selected.length
  $('#plan').disabled=$('#demo').disabled=!selected.length
  picks.forEach((b,i)=>{
   const checked=selected.includes(i)
+  b.parentElement.hidden=!filters[active][1](scenes[i][3])
   b.setAttribute('aria-pressed',checked)
   b.textContent=checked?'✓ '+(selected.indexOf(i)+1):'+'
   b.parentElement.classList.toggle('picked',checked)
@@ -28,7 +61,8 @@ function renderSelection(){
  try{localStorage.setItem('wall-scenes',JSON.stringify(selected))}catch{}
 }
 count.onchange=()=>{
- selected=[...new Set([...selected,...scenes.keys()])].slice(0,+count.value)
+ const visible=visibleIndices()
+ selected=[...new Set([...selected,...visible,...scenes.keys()])].slice(0,+count.value)
  renderSelection()
 }
 renderSelection()
@@ -39,7 +73,7 @@ function makeTile(index,order,session){
  tile.innerHTML='<div class="movie"><video playsinline preload="auto"></video><span></span></div><div class="caption"><div></div><button></button></div>'
  tiles.append(tile)
  const v=tile.querySelector('video'),speaker=tile.querySelector('button'),label=tile.querySelector('span')
- tile.querySelector('.caption div').textContent=scene[1]+(f?' · свой файл':'')
+ tile.querySelector('.caption div').textContent=f?f.name:scene[1]
  v.poster='covers/'+scene[0]+'.jpg'
  v.muted=order!==0
  function volume(){
@@ -69,7 +103,7 @@ function makeTile(index,order,session){
   v.currentTime=cue-item.lead
  }
  if(f)item.url=URL.createObjectURL(f)
- v.src=item.url||'clips/'+scene[3]+'.mp4'
+ v.src=item.url||clipPath(scene)
  item.start=()=>{
   item.state='playing';label.hidden=true
   v.play().catch(()=>{
@@ -106,8 +140,9 @@ function closeWall(){
 function runWall(demo){
  const session=run={demo,time:demo?Date.now()+8000:+nextYear()}
  wall.showModal()
- tiles.style.setProperty('--cols',selected.length>4?3:selected.length>1?2:1)
- tiles.style.setProperty('--rows',selected.length>6?3:selected.length>2?2:1)
+ const cols=Math.ceil(Math.sqrt(selected.length))
+ tiles.style.setProperty('--cols',cols)
+ tiles.style.setProperty('--rows',Math.ceil(selected.length/cols))
  tiles.style.setProperty('--mobileRows',selected.length>3?Math.ceil(selected.length/2):selected.length)
  tiles.style.setProperty('--mobileCols',selected.length>3?2:1)
  session.items=selected.map((id,i)=>makeTile(id,i,session))

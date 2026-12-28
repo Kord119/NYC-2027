@@ -4,6 +4,14 @@ canvas{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-in
 main{width:min(1090px,91%);margin:auto;padding:54px 0}
 header{text-align:center;margin-bottom:38px}
 .gold,#clock,a,#help,#choose{color:#f4cd87}
+#heading{flex-wrap:wrap}
+#heading h2{margin-right:auto}
+#own{background:#f4cd87;color:#10332e;border-radius:22px;padding:9px 16px}
+.guide{padding-left:24px;line-height:1.55}
+.guide li{margin-bottom:10px}
+.guide b,.guide li::marker,#steps{color:#f4cd87}
+#name{overflow-wrap:anywhere}
+#steps{font-size:14px;margin:6px 0}
 .gold{font-size:12px;letter-spacing:4px;font-weight:600}
 h1,h2{font-family:Georgia,serif;font-weight:400;margin:0}
 h1{font-size:clamp(36px,6.6vw,88px);letter-spacing:-.045em;margin:10px 0 16px}
@@ -25,7 +33,7 @@ img{width:100%;height:100%;object-fit:cover;transform:scale(1.09)}
 .play{position:absolute;bottom:13px;left:16px;background:#fff3d9;color:#12352f;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;z-index:1;padding-left:3px}
 .desc{padding:16px 18px 20px}
 strong{font:23px Georgia,serif;display:block;margin-bottom:6px}
-.desc span{font-size:14px;color:#c3d5cb}
+.desc span{font-size:14px;color:#c3d5cb;overflow-wrap:anywhere}
 dialog{background:#10332e;color:inherit;width:min(620px,96%);padding:24px;border:1px solid #bca273;border-radius:20px}
 dialog::backdrop{background:#010a09cf;backdrop-filter:blur(6px)}
 dialog h2{margin:0 32px 18px 0}
@@ -87,3 +95,9 @@ dialog section{margin-bottom:0}
 @media(max-width:480px){#length{padding:7px;font-size:12px}#length label{grid-template-columns:76px 1fr 69px 8px;gap:4px}#presets button:last-child{flex:1.45}}
 @media(max-width:900px){#grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){#grid{grid-template-columns:1fr}h2{font-size:22px}main{padding-top:76px}dialog{padding:15px}.actions{font-size:14px}header{margin-bottom:30px}#help{font-size:13px}}
+
+#filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+#filters button{font:inherit;font-size:14px;border:1px solid #e8c18277;border-radius:22px;padding:8px 14px;background:#12352f;color:#fff4db;cursor:pointer}
+#filters button:hover{border-color:#f4cd87}
+#filters button[aria-pressed=true]{background:#f4cd87;color:#102e27}
+.caption div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

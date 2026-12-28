@@ -3,7 +3,7 @@ const url='http://127.0.0.1:4828/'
 const open=()=>require('node:child_process').spawn('explorer.exe',[url])
 const server=http.createServer((req,res)=>{
   const path=req.url.split('?')[0]
-  if(/^\/clips\/(?:leo|rain|swamp|helm|fry|venkman|frost|lights|journey)\.mp4$/.test(path)){
+  if(/^\/clips\/(?:leo|rain|swamp|helm|fry|venkman|frost|lights|journey|wolf|night|snow|summer|winter|tale|pooh|pilot|ogre|penguins|ice|scooby|moon|flight|cold|aziz)\.mp4$/.test(path)){
     const file=__dirname+path
     if(!fs.existsSync(file))return res.writeHead(404).end()
     const size=fs.statSync(file).size

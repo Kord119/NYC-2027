@@ -6,7 +6,7 @@ using System.Text;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("NYC 2027")]
 [assembly: AssemblyProduct("NYC 2027")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.4.1.0")]
 
 static class NYC {
     static string Read(string name) {

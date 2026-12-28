@@ -8,8 +8,28 @@ const scenes=[
  ['L5CQkebShJo','Охотники за привидениями 2','Поздравление Венкмана · английский','venkman',196.06],
  ['frost','Дед Мороз и серый волк','Поздравление Деда Мороза · русский','frost',594.60],
  ['lights','Когда зажигаются ёлки','«С Новым годом, ребята!» · русский','lights',598.76],
- ['journey','Новогоднее путешествие','Поздравление почтальона · русский','journey',603.12]
+ ['journey','Новогоднее путешествие','Поздравление почтальона · русский','journey',603.12],
+ ['wolf','Жил-был пёс','«Щас спою!» · русский','wolf',488.45],
+ ['night','Новогодняя ночь','«С Новым годом, дорогие дети!» · русский','night',560.3],
+ ['snow','Падал прошлогодний снег','«Маловато! Маловато будет!» · русский','snow',397.22],
+ ['summer','Дед Мороз и лето','«Поздравляю вас с Новым годом!» · русский','summer',279.43],
+ ['winter','Зима в Простоквашино','«До чего техника дошла!» · русский','winter',553.87],
+ ['tale','Новогодняя сказка','«А теперь будем раздавать подарки!» · русский','tale',525.2],
+ ['pooh','Винни-Пух и день забот','«Безвозмездно!» · русский','pooh',515.1],
+ ['pilot','Футурама · Пробуждение','«Добро пожаловать в завтра!» · русский закадровый перевод','pilot',221.9],
+ ['ogre','Шрек 2','«Мы ещё не приехали?» · русский закадровый перевод','ogre',568.04],
+ ['penguins','Мадагаскар 2','«Взлёт!» · русский дубляж','penguins',591.18],
+ ['ice','Ледниковый период 4','«Здесь вся моя семья!» · русский дубляж','ice',429.55],
+ ['scooby','Скуби-Ду','«Настоящие друзья не разбегаются» · русский закадровый перевод','scooby',446.3],
+ ['moon','Футурама · Луна-парк','«Я конфискую ваше спиртное, сэр!» · русский закадровый перевод','moon',488.9],
+ ['flight','Пятый элемент · Мультипас','«Лилу Даллас, мультипас!» · русский','flight',605.05],
+ ['cold','Послезавтра','«Я… я ничего не сделал!» · русский','cold',264.27],
+ ['aziz','Пятый элемент · Азиз','«Азиз, свет!» · русский','aziz',200.78],
+ ['emu','Пятый элемент · Проверка','«Я всего лишь страус эму» · русский','emu',324.06,'flight'],
+ ['win','Пятый элемент · Выигрыш','«Поздравляю с победой в конкурсе!» · русский','win',572.83,'flight']
 ]
+// У нескольких сцен могут быть разные метки и настройки в одном видео.
+function clipPath(scene){return 'clips/'+(scene[5]||scene[3])+'.mp4'}
 function nextYear(){return new Date(new Date().getFullYear()+1,0,1)}
 let target=nextYear()
 const replacements=new Map(),settings=new Map()
@@ -78,7 +98,17 @@ for(const input of lengthBox.querySelectorAll('input')){
  }
  input.onblur=()=>input.value=(pre?before:after).toFixed(2)
 }
-let video,blob,point,clip,job,wake
+let video,blob,point,clip,job,wake,currentFile
+const ownClip=[null,'Свой клип','','personal',null]
+const ownInput=document.createElement('input')
+ownInput.type='file'
+ownInput.accept='video/*'
+$('#own').onclick=()=>ownInput.click()
+ownInput.onchange=()=>{
+ const chosen=ownInput.files[0]
+ if(chosen)show(ownClip,chosen)
+ ownInput.value=''
+}
 const trial=$('#trial'), controls=[mark,$('#minus'),$('#plus'),$('#choose'),$('#restore'),trial,lengthBox]
 function say(msg){$('#status').textContent=msg}
 function stop(){
@@ -92,7 +122,7 @@ function stop(){
 function clean(){
  stop()
  if(blob)URL.revokeObjectURL(blob)
- blob=video=null
+ blob=video=currentFile=null
  screenBox.replaceChildren()
 }
 modal.onclose=clean
@@ -103,7 +133,8 @@ function ready(){
   else setParts(before,after)
  }else $('#summary').textContent='Доступно '+fmt(video.duration)+' · Сначала отметьте кадр'
  mark.disabled=false
- say(point===null?'Найдите момент в своём видео и отметьте кадр.':'Полночь на отметке '+fmt(point)+' · '+(blob?'Ваш файл':clip[2]))
+ if(blob)$('#steps').textContent=point===null?'1. Найдите начало реплики → Пауза → Отметить кадр.':'2. Задайте длительность → Репетиция → К полуночи.'
+ say(point===null?'Без отметки показ не запустится.':'Полночь на отметке '+fmt(point)+' · '+(blob?'Ваш файл':clip[2]))
 }
 function timingKey(scene,f){
  return 'timing-v3-'+scene[3]+(f?'-'+f.name+'-'+f.size+'-'+f.lastModified:'')
@@ -112,14 +143,17 @@ function readTiming(k){
  try{return settings.get(k)||JSON.parse(localStorage.getItem(k))}catch{return settings.get(k)}
 }
 function show(scene,f){
- clean();clip=scene
+ clean();clip=scene;currentFile=f
  target=nextYear()
  point=f?null:clip[4]
  key=timingKey(clip,f)
  before=after=undefined
  const saved=readTiming(key)
  if(saved&&[saved.point,saved.before,saved.after].every(Number.isFinite))({point,before,after}=saved)
- $('#name').textContent=clip[1]
+ $('#name').textContent=f?f.name:clip[1]
+ $('#steps').hidden=!f
+ $('#steps').textContent=''
+ $('#restore').textContent=clip===ownClip?'Сбросить метку':'Сбросить'
  if(!modal.open)modal.showModal()
  lengthBox.disabled=arm.disabled=trial.disabled=mark.disabled=true
  $('#summary').textContent=''
@@ -127,16 +161,29 @@ function show(scene,f){
  const v=video=document.createElement('video')
  v.controls=v.playsInline=true;v.preload='auto'
  v.onloadedmetadata=()=>{if(v===video){ready();if(point!==null)v.currentTime=point}}
- v.onerror=()=>{if(v===video)say('Видео недоступно. Выберите свой файл с устройства и отметьте момент полуночи.')}
- v.src=f?(blob=URL.createObjectURL(f)):'clips/'+clip[3]+'.mp4'
+ v.onerror=()=>{if(v===video)say(f?'Не удалось открыть файл. Попробуйте MP4 с видео H.264 и звуком AAC.':'Видео недоступно. Выберите свой файл с устройства и отметьте момент полуночи.')}
+ v.src=f?(blob=URL.createObjectURL(f)):clipPath(clip)
  screenBox.append(v)
 }
 $('#choose').onclick=()=>file.click()
-file.onchange=()=>{if(file.files[0]){replacements.set(clip[3],file.files[0]);show(clip,file.files[0])}file.value=''}
+function updateCard(){
+ const card=document.querySelectorAll('.card')[scenes.indexOf(clip)]
+ if(card)card.querySelector('.desc span').textContent=replacements.has(clip[3])?'Свой файл · '+replacements.get(clip[3]).name:clip[2]
+}
+file.onchange=()=>{
+ const f=file.files[0]
+ if(f){
+  if(clip!==ownClip)replacements.set(clip[3],f)
+  updateCard()
+  show(clip,f)
+ }
+ file.value=''
+}
 $('#restore').onclick=()=>{
  try{localStorage.removeItem(key)}catch{}
  settings.delete(key);replacements.delete(clip[3])
- show(clip)
+ updateCard()
+ show(clip,clip===ownClip?currentFile:null)
 }
 function adjust(t){
  if(!Number.isFinite(video.duration))return
