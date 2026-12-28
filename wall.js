@@ -1,34 +1,81 @@
 const wall=$('#wall'),tiles=$('#tiles'),count=$('#count')
-let selected=[0,1],run
-for(let n=0;n<=scenes.length;n++)count.add(new Option(String(n),String(n)))
-try{
- const ids=JSON.parse(localStorage.getItem('wall-scenes'))
- if(Array.isArray(ids)&&ids.every(i=>Number.isInteger(i)&&scenes[i]))selected=[...new Set(ids)]
-}catch{}
-const picks=Array.from(document.querySelectorAll('.card'),(card,i)=>{
+let selected=[],run,active=0,picks=[],db
+const personalId=id=>id.startsWith('mine-')
+function openLibrary(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('NYC-2027-library',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('clips',{keyPath:'id'})
+  req.onsuccess=()=>resolve(req.result)
+  req.onerror=()=>reject(req.error)
+ })
+}
+function library(action,value){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('clips',action==='getAll'?'readonly':'readwrite')
+  const store=tx.objectStore('clips')
+  const req=action==='getAll'?store.getAll():store[action](value)
+  tx.oncomplete=()=>resolve(req.result)
+  tx.onabort=()=>reject(tx.error)
+ })
+}
+function personalScene(record){
+ const scene=[null,record.title,'Мой клип · полночь на '+fmt(record.point),record.id,record.point]
+ scene.personal=record
+ return scene
+}
+async function installedScenes(){
+ const installed=document.documentElement.dataset.installed
+ if(installed!==undefined){
+  const files=new Set(installed.split(','))
+  return catalog.filter(s=>files.has(clipPath(s).slice(6)))
+ }
+ // При запуске index.html напрямую проверяем каждый уникальный файл один раз.
+ const available=new Set(),paths=[...new Set(catalog.map(clipPath))]
+ async function worker(){
+  while(paths.length){
+   const path=paths.shift()
+   const ok=await new Promise(resolve=>{
+    const v=document.createElement('video')
+    const timer=setTimeout(()=>finish(false),12000)
+    function finish(found){
+     clearTimeout(timer);v.onloadedmetadata=v.onerror=null
+     v.removeAttribute('src');v.load();resolve(found)
+    }
+    v.preload='metadata';v.onloadedmetadata=()=>finish(true);v.onerror=()=>finish(false);v.src=path
+   })
+   if(ok)available.add(path)
+  }
+ }
+ await Promise.all(Array.from({length:5},worker))
+ return catalog.filter(s=>available.has(clipPath(s)))
+}
+function addPick(scene,i){
+ const card=makeCard(scene)
  const box=document.createElement('div'),pick=document.createElement('button')
  box.className='choice';pick.className='pick'
  card.replaceWith(box);box.append(card,pick)
- pick.setAttribute('aria-label','Выбрать «'+scenes[i][1]+'»')
+ pick.setAttribute('aria-label','Выбрать «'+scene[1]+'»')
  pick.onclick=()=>{
   selected=selected.includes(i)?selected.filter(j=>j!==i):[...selected,i]
   renderSelection()
  }
  return pick
-})
+}
+
 const memes=new Set(['leo','swamp','helm','fry','wolf','snow','winter','pooh','ogre','penguins','pilot','moon','flight','cold','aziz','emu'])
 const fresh=new Set(['flight','cold','aziz','emu','win'])
 const foreignRU=new Set(['pilot','ogre','penguins','ice','scooby','moon',...fresh])
 const greetings=new Set(['rain','venkman','frost','lights','journey','night','summer','tale','win'])
 const filters=[
  ['Все',()=>true],
+ ['Мои клипы',personalId],
  ['Новинки',id=>fresh.has(id)],
  ['Зарубежные на русском',id=>foreignRU.has(id)],
  ['Мемы',id=>memes.has(id)],
  ['Поздравления и подарки',id=>greetings.has(id)],
  ['Семья и друзья',id=>id==='ice'||id==='scooby']
 ]
-let active=0
+
 const buttons=filters.map(([title,matches],i)=>{
  const button=document.createElement('button')
  button.textContent=title+' · '+scenes.filter(scene=>matches(scene[3])).length
@@ -58,23 +105,21 @@ function renderSelection(){
   b.textContent=checked?'✓ '+(selected.indexOf(i)+1):'+'
   b.parentElement.classList.toggle('picked',checked)
  })
- try{localStorage.setItem('wall-scenes',JSON.stringify(selected))}catch{}
+ try{localStorage.setItem('wall-ids',JSON.stringify(selected.map(i=>scenes[i][3])))}catch{}
 }
 count.onchange=()=>{
  const visible=visibleIndices()
  selected=[...new Set([...selected,...visible,...scenes.keys()])].slice(0,+count.value)
  renderSelection()
 }
-renderSelection()
-
 function makeTile(index,order,session){
- const scene=scenes[index],f=replacements.get(scene[3])
+ const scene=scenes[index],f=scene.personal?.file||replacements.get(scene[3])
  const tile=document.createElement('div')
  tile.innerHTML='<div class="movie"><video playsinline preload="auto"></video><span></span></div><div class="caption"><div></div><button></button></div>'
  tiles.append(tile)
  const v=tile.querySelector('video'),speaker=tile.querySelector('button'),label=tile.querySelector('span')
- tile.querySelector('.caption div').textContent=f?f.name:scene[1]
- v.poster='covers/'+scene[0]+'.jpg'
+ tile.querySelector('.caption div').textContent=scene.personal?scene[1]:f?f.name:scene[1]
+ v.poster=poster(scene)
  v.muted=order!==0
  function volume(){
   speaker.textContent=v.muted?'Без звука':'Звук вкл.'
@@ -89,7 +134,7 @@ function makeTile(index,order,session){
  v.onerror=()=>{if(run===session)fail('Ошибка видео · проверьте файл')}
  v.onloadedmetadata=()=>{
   if(run!==session)return
-  const saved=readTiming(timingKey(scene,f))
+  const saved=scene.personal||readTiming(timingKey(scene,f))
   if(f&&!saved)return fail('Отметьте кадр в настройках сцены')
   const cue=saved?.point??scene[4],total=Math.min(600,v.duration)
   const lead=saved?.before??Math.min(cue,Math.max(total/2,total-v.duration+cue))
@@ -205,3 +250,98 @@ $('#leave').onclick=closeWall
 wall.oncancel=e=>{e.preventDefault();closeWall()}
 $('#demo').onclick=()=>runWall(true)
 $('#plan').onclick=()=>runWall(false)
+
+
+function rebuild(ids){
+ $('#grid').replaceChildren()
+ picks=scenes.map(addPick)
+ count.replaceChildren()
+ for(let n=0;n<=scenes.length;n++)count.add(new Option(String(n),String(n)))
+ selected=ids.map(id=>scenes.findIndex(s=>s[3]===id)).filter(i=>i>=0)
+ buttons.forEach((b,i)=>{
+  const [title,matches]=filters[i],n=scenes.filter(s=>matches(s[3])).length
+  b.hidden=!n
+  b.textContent=title+' · '+n
+ })
+ if(buttons[active].hidden)active=0
+ $('#filters').hidden=$('#bar').hidden=!scenes.length
+ $('#heading h2').textContent=scenes.length?'Выберите сцены':'Ваша коллекция'
+ const status=$('#libraryStatus')
+ status.textContent=!db?'Хранилище недоступно. Для разового показа выберите свой клип.':scenes.length?'':'Добавьте первое видео и отметьте кадр, который хотите увидеть ровно в полночь.'
+ status.hidden=!status.textContent
+ renderSelection()
+}
+async function initialize(){
+ const ready=installedScenes()
+ let mine=[]
+ try{db=await openLibrary();mine=await library('getAll')}catch{db=null}
+ scenes.push(...await ready,...mine.map(personalScene))
+ let ids
+ try{ids=JSON.parse(localStorage.getItem('wall-ids'))}catch{}
+ if(!Array.isArray(ids)||ids.length&&!ids.some(id=>scenes.some(s=>s[3]===id)))ids=scenes.slice(0,2).map(s=>s[3])
+ rebuild(ids)
+ $('#own').disabled=false
+}
+async function captureFrame(v,time){
+ v.pause()
+ if(v.currentTime!==time)v.currentTime=time
+ if(v.seeking||v.readyState<2)await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>finish(false),8000)
+  function finish(ok){
+   clearTimeout(timer);v.removeEventListener('seeked',check);v.removeEventListener('loadeddata',check)
+   if(ok)resolve();else reject(Error('frame'))
+  }
+  function check(){if(!v.seeking&&v.readyState>=2)finish(true)}
+  v.addEventListener('seeked',check);v.addEventListener('loadeddata',check)
+  check()
+ })
+ if(!v.videoWidth)throw Error('frame')
+ const c=document.createElement('canvas')
+ c.width=480;c.height=Math.min(900,Math.round(480*v.videoHeight/v.videoWidth))
+ c.getContext('2d').drawImage(v,0,0,c.width,c.height)
+ return c.toDataURL('image/jpeg',.84)
+}
+let saving=false
+modal.oncancel=e=>{if(saving)e.preventDefault()}
+function busy(value){
+ saving=value
+ for(const el of [...controls,arm,modal.querySelector('form button')])el.disabled=value
+}
+$('#saveClip').onclick=async()=>{
+ if(!db)return say('Нет доступа к хранилищу. Разрешите хранение данных или запустите разовый показ.')
+ const title=$('#clipTitle').value.trim()
+ if(!title){$('#clipTitle').focus();return say('Введите название клипа.')}
+ if(saving||job||point===null||!currentFile)return
+ const id=clip.personal?.id||'mine-'+crypto.randomUUID()
+ const record={id,title,point,before,after,file:currentFile}
+ busy(true);say('Создаём обложку и сохраняем видео…')
+ try{
+  record.cover=await captureFrame(video,point)
+  await library('put',record)
+  const ids=selected.map(i=>scenes[i][3])
+  if(clip.personal)scenes[scenes.indexOf(clip)]=personalScene(record)
+  else {scenes.push(personalScene(record));ids.push(id)}
+  active=1;rebuild(ids)
+  modal.close()
+ }catch(e){
+  say(e.message==='frame'?'Нет кадра для обложки. Выберите другой момент.':'Не удалось сохранить копию. Проверьте свободное место и разрешения браузера.')
+ }finally{busy(false)}
+}
+const deletion=$('#deleteDialog')
+$('#removeClip').onclick=()=>{
+ $('#deleteTitle').textContent=clip.personal.title
+ deletion.showModal()
+}
+$('#confirmDelete').onclick=async()=>{
+ const id=clip.personal.id
+ $('#confirmDelete').disabled=true
+ deletion.close();busy(true)
+ try{
+  await library('delete',id)
+  const ids=selected.map(i=>scenes[i][3]).filter(key=>key!==id)
+  scenes.splice(scenes.indexOf(clip),1)
+  rebuild(ids);modal.close()
+ }catch{say('Не удалось удалить копию. Попробуйте ещё раз.')}
+ finally{busy(false);$('#confirmDelete').disabled=false}
+}
+initialize()

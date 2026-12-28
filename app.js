@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s)
-const scenes=[
+const catalog=[
  ['3U1woiC4fMw','Великий Гэтсби','Бокал под фейерверки · испанский','leo',364.60],
  ['quyaaszg6jc','Будет ласковый дождь','Поздравление с 2027 годом · русский','rain',364.90],
  ['6XmHDZWTjnQ','Шрек','Выход под All Star · испанский','swamp',92.53],
@@ -29,7 +29,9 @@ const scenes=[
  ['win','Пятый элемент · Выигрыш','«Поздравляю с победой в конкурсе!» · русский','win',572.83,'flight']
 ]
 // У нескольких сцен могут быть разные метки и настройки в одном видео.
+const scenes=[]
 function clipPath(scene){return 'clips/'+(scene[5]||scene[3])+'.mp4'}
+function poster(scene){return scene.personal?.cover||'covers/'+scene[0]+'.jpg'}
 function nextYear(){return new Date(new Date().getFullYear()+1,0,1)}
 let target=nextYear()
 const replacements=new Map(),settings=new Map()
@@ -44,13 +46,17 @@ function tick(){
 }
 tick();setInterval(tick,500)
 $('#help').onclick=()=>$('#info').showModal()
-for(const clip of scenes){
+function makeCard(clip){
  const b=document.createElement('button')
  b.className='card'
- b.innerHTML='<div class="pic"><img alt="" src="covers/'+clip[0]+'.jpg"><span class="play">▶</span></div><div class="desc"><strong>'+clip[1]+'</strong><span>'+clip[2]+'</span></div>'
- b.onclick=()=>show(clip,replacements.get(clip[3]))
+ b.innerHTML='<div class="pic"><img alt=""><span class="play">▶</span></div><div class="desc"><strong></strong><span></span></div>'
+ b.querySelector('strong').textContent=clip[1]
+ b.querySelector('.desc span').textContent=replacements.get(clip[3])?.name||clip[2]
+ b.onclick=()=>show(clip,clip.personal?.file||replacements.get(clip[3]))
  b.querySelector('img').onerror=e=>e.target.hidden=true
+ b.querySelector('img').src=poster(clip)
  $('#grid').append(b)
+ return b
 }
 const modal=$('#scene'),screenBox=$('#screen'),arm=$('#arm'),mark=$('#mark'),file=$('input[type=file]')
 const lengthBox=$('#length')
@@ -78,6 +84,8 @@ function setParts(a,b,save=true){
  const start=new Date(target.getTime()-before*1000)
  $('#summary').textContent='Показ '+fmt(before+after)+' из '+fmt(video.duration)+' · Старт '+start.toLocaleTimeString('ru-RU')+' · '+fmt(point-before)+' – '+fmt(point+after)
  arm.disabled=trial.disabled=$('#preview').disabled=before+after<.05
+ $('#saveClip').disabled=arm.disabled||point===null||!!job
+ if(clip.personal)return
  if(save){
   settings.set(key,{point,before,after})
   try{localStorage.setItem(key,JSON.stringify({point,before,after}))}catch{}
@@ -109,7 +117,7 @@ ownInput.onchange=()=>{
  if(chosen)show(ownClip,chosen)
  ownInput.value=''
 }
-const trial=$('#trial'), controls=[mark,$('#minus'),$('#plus'),$('#choose'),$('#restore'),trial,lengthBox]
+const trial=$('#trial'), controls=[mark,$('#minus'),$('#plus'),$('#choose'),$('#restore'),trial,lengthBox,$('#saveClip'),$('#removeClip'),$('#clipTitle')]
 function say(msg){$('#status').textContent=msg}
 function stop(){
  if(job)cancelAnimationFrame(job.frame)
@@ -133,7 +141,7 @@ function ready(){
   else setParts(before,after)
  }else $('#summary').textContent='Доступно '+fmt(video.duration)+' · Сначала отметьте кадр'
  mark.disabled=false
- if(blob)$('#steps').textContent=point===null?'1. Найдите начало реплики → Пауза → Отметить кадр.':'2. Задайте длительность → Репетиция → К полуночи.'
+ if(blob)$('#steps').textContent=point===null?'Найдите начало реплики → Пауза → Отметить кадр.':'Настройте длительность и проверьте реплику на репетиции.'
  say(point===null?'Без отметки показ не запустится.':'Полночь на отметке '+fmt(point)+' · '+(blob?'Ваш файл':clip[2]))
 }
 function timingKey(scene,f){
@@ -148,14 +156,20 @@ function show(scene,f){
  point=f?null:clip[4]
  key=timingKey(clip,f)
  before=after=undefined
- const saved=readTiming(key)
+ const saved=scene.personal||readTiming(key)
  if(saved&&[saved.point,saved.before,saved.after].every(Number.isFinite))({point,before,after}=saved)
- $('#name').textContent=f?f.name:clip[1]
+ const personal=scene===ownClip||!!scene.personal
+ $('#name').textContent=personal?(scene.personal?'Мой клип':'Новый клип'):f?f.name:clip[1]
+ $('#personalActions').hidden=$('#titleBox').hidden=!personal
+ $('#clipTitle').value=scene.personal?.title||f?.name.replace(/\.[^.]+$/,'').slice(0,90)||''
+ $('#saveClip').textContent=scene.personal?'Сохранить изменения':'Сохранить в мои клипы'
+ $('#removeClip').hidden=!scene.personal
+ $('#choose').hidden=$('#restore').hidden=!!scene.personal
  $('#steps').hidden=!f
  $('#steps').textContent=''
  $('#restore').textContent=clip===ownClip?'Сбросить метку':'Сбросить'
  if(!modal.open)modal.showModal()
- lengthBox.disabled=arm.disabled=trial.disabled=mark.disabled=true
+ lengthBox.disabled=arm.disabled=trial.disabled=mark.disabled=$('#saveClip').disabled=true
  $('#summary').textContent=''
  say('Открываем видео…')
  const v=video=document.createElement('video')

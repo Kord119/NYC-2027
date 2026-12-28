@@ -6,7 +6,7 @@ using System.Text;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("NYC 2027")]
 [assembly: AssemblyProduct("NYC 2027")]
-[assembly: AssemblyVersion("1.4.1.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 static class NYC {
     static string Read(string name) {
@@ -18,7 +18,17 @@ static class NYC {
         try {
             var root = AppDomain.CurrentDomain.BaseDirectory;
             var uri = new Uri(root).AbsoluteUri;
+            var clips = Path.Combine(root, "clips");
+            var installed = new System.Collections.Generic.List<string>();
+            if (Directory.Exists(clips)) {
+                foreach (var path in Directory.GetFiles(clips, "*.mp4")) {
+                    var name = Path.GetFileName(path);
+                    if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^[a-zA-Z0-9_-]+\.mp4$") && new FileInfo(path).Length > 0)
+                        installed.Add(name.ToLowerInvariant());
+                }
+            }
             var html = Read("index.html")
+                .Replace("<html lang=\"ru\">", "<html lang=\"ru\" data-installed=\"" + String.Join(",", installed.ToArray()) + "\">")
                 .Replace("<head>", "<head><base href=\"" + uri.Replace("&", "&amp;").Replace("\"", "&quot;") + "\">")
                 .Replace("<link rel=\"stylesheet\" href=\"style.css\">", "<style>" + Read("style.css") + "</style>")
                 .Replace("<script src=\"app.js\"></script>", "<script>" + Read("app.js") + "</script>")
